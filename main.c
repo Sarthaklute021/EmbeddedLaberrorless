@@ -1,6 +1,9 @@
 #include <stdint.h>
 #include "tm4c123gh6pm.h"
-// 2switchs
+
+void delayMs(int n);
+int counter = 0;
+
 int main(void)
 {
     SYSCTL_RCGCGPIO_R = 0x20;
@@ -14,20 +17,28 @@ int main(void)
     {
         if((GPIO_PORTF_DATA_R & 0x10) == 0)
         {
-            GPIO_PORTF_DATA_R = 0x02;
-        }
-        else
-        {
-            GPIO_PORTF_DATA_R &= ~0x02;
-        }
-
-        if((GPIO_PORTF_DATA_R & 0x01) == 0)
-        {
-            GPIO_PORTF_DATA_R = 0x04;
-        }
-        else
-        {
-            GPIO_PORTF_DATA_R &= ~0x04;
+            if(counter == 0)
+            {
+                GPIO_PORTF_DATA_R = 0x02;
+            }
+            else if(counter == 1)
+            {
+                GPIO_PORTF_DATA_R = 0x08;
+            }
+            else if(counter == 2)
+            {
+                GPIO_PORTF_DATA_R = 0x04;
+            }
+            counter++;
+            if(counter > 2) counter = 0;
+            while((GPIO_PORTF_DATA_R & 0x10) == 0);
+            delayMs(50);
         }
     }
+}
+void delayMs(int n)
+{
+    int i, j;
+    for(i = 0; i < n; i++)
+        for(j = 0; j < 3180; j++) {}
 }
