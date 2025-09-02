@@ -1,44 +1,40 @@
 #include <stdint.h>
-#include "tm4c123gh6pm.h"
 
-void delayMs(int n);
-int counter = 0;
+#define SYSCTL_RCGCGPIO   (*((volatile uint32_t *)0x400FE608))
+#define GPIO_PORTF_DATA   (*((volatile uint32_t *)0x400253FC))
+#define GPIO_PORTF_DIR    (*((volatile uint32_t *)0x40025400))
+#define GPIO_PORTF_DEN    (*((volatile uint32_t *)0x4002551C))
+#define GPIO_PORTF_PUR    (*((volatile uint32_t *)0x40025510))
+#define GPIO_PORTF_LOCK   (*((volatile uint32_t *)0x40025520))
+#define GPIO_PORTF_CR     (*((volatile uint32_t *)0x40025524))
+
+#define GPIO_LOCK_KEY     0x4C4F434B
+
+#define LED_RED   (1 << 1)   // PF1
+#define LED_BLUE  (1 << 2)   // PF2
+#define SW2       (1 << 0)   // PF0
+#define SW1       (1 << 4)   // PF4
 
 int main(void)
 {
-    SYSCTL_RCGCGPIO_R = 0x20;
-    GPIO_PORTF_LOCK_R = 0x4C4F434B;
-    GPIO_PORTF_CR_R = 0x1F;
-    GPIO_PORTF_DIR_R = 0x0E;
-    GPIO_PORTF_PUR_R = 0x11;
-    GPIO_PORTF_DEN_R = 0x1F;
+    SYSCTL_RCGCGPIO |= (1 << 5);
+    GPIO_PORTF_LOCK = GPIO_LOCK_KEY;
+    GPIO_PORTF_CR |= LED_RED | LED_BLUE | SW1 | SW2;
+    GPIO_PORTF_DIR |= (LED_RED | LED_BLUE);
+    GPIO_PORTF_DIR &= ~(SW1 | SW2);
+    GPIO_PORTF_PUR |= (SW1 | SW2);
+    GPIO_PORTF_DEN |= (LED_RED | LED_BLUE | SW1 | SW2);
 
     while(1)
     {
-        if((GPIO_PORTF_DATA_R & 0x10) == 0)
-        {
-            if(counter == 0)
-            {
-                GPIO_PORTF_DATA_R = 0x02;
-            }
-            else if(counter == 1)
-            {
-                GPIO_PORTF_DATA_R = 0x08;
-            }
-            else if(counter == 2)
-            {
-                GPIO_PORTF_DATA_R = 0x04;
-            }
-            counter++;
-            if(counter > 2) counter = 0;
-            while((GPIO_PORTF_DATA_R & 0x10) == 0);
-            delayMs(50);
-        }
+        if((GPIO_PORTF_DATA & SW1) == 0)
+            GPIO_PORTF_DATA |= LED_RED;
+        else
+            GPIO_PORTF_DATA &= ~LED_RED;
+
+        if((GPIO_PORTF_DATA & SW2) == 0)
+            GPIO_PORTF_DATA |= LED_BLUE;
+        else
+            GPIO_PORTF_DATA &= ~LED_BLUE;
     }
-}
-void delayMs(int n)
-{
-    int i, j;
-    for(i = 0; i < n; i++)
-        for(j = 0; j < 3180; j++) {}
 }
